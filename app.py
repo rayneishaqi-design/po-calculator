@@ -452,7 +452,8 @@ def build_mapping_table(work: pd.DataFrame, master: List[str]) -> pd.DataFrame:
             "Warehouse pada file": raw if raw else "(Kosong / tidak ada nama warehouse)",
             "Masuk ke kolom Daily Order": target or UNMAPPED_LABEL,
         })
-    return pd.DataFrame(rows)
+    # Selalu sertakan nama kolom agar tabel kosong tidak memicu KeyError.
+    return pd.DataFrame(rows, columns=["Warehouse pada file", "Masuk ke kolom Daily Order"])
 
 
 def apply_mapping(work: pd.DataFrame, mapping_df: pd.DataFrame) -> pd.DataFrame:
@@ -699,6 +700,14 @@ if source_data:
         use_container_width=True,
         hide_index=True,
     )
+
+    if all_raw.empty:
+        st.warning(
+            f"Tidak ada pesanan {selected_brand} yang tersisa setelah filter brand, status, "
+            "dan channel internal. Periksa apakah brand yang dipilih sesuai dengan file "
+            "yang diupload (kolom Nama Toko / Lokasi)."
+        )
+        st.stop()
 
     st.subheader("3. Pemetaan warehouse ke Daily Order")
     mapping_df = build_mapping_table(all_raw, brand_cfg["warehouses"])
