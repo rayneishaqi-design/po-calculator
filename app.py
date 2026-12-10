@@ -864,9 +864,8 @@ else:
             "Parser BigSeller belum tersedia, sehingga belum ada angka PO yang dihitung."
         )
     elif not brand_cfg["sources"]:
-        st.warning(
-            f"Sumber data {selected_brand} belum dikonfirmasi. Brand ini belum dapat diproses."
-        )
+        # Peringatan "belum dikonfirmasi" sudah tampil di bagian upload.
+        pass
     else:
         st.info(
             "Pilih brand di sidebar, lalu upload file sesuai sumber brand tersebut. "
