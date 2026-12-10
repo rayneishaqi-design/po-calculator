@@ -364,9 +364,9 @@ def prepare_source(
         work["_channel_raw"] = work["_brand_raw"]
 
     # Filter selected brand using both store name and warehouse/location.
-    # Some Jubelio rows (e.g. INTERNAL/Toko Default and Blibli CAO-70106)
-    # do not carry the brand name in Nama Toko, but the brand is identifiable
-    # from its brand-specific warehouse or an explicit store alias.
+    # Some Jubelio rows (e.g. Blibli CAO-70106) do not carry the brand name
+    # in Nama Toko, but the brand is identifiable from its brand-specific
+    # warehouse or an explicit store alias.
     brand_identity = (
         work["_brand_raw"].fillna("").astype(str)
         + " | "
@@ -389,6 +389,12 @@ def prepare_source(
     excluded_rows = int(exclude_mask.sum())
     work = work.loc[~exclude_mask].copy()
 
+    # Channel internal (mis. "INTERNAL | Toko Default") bukan pesanan
+    # marketplace, jadi dihapus dan tidak ikut dihitung sebagai PO.
+    internal_mask = work["_channel_raw"].str.contains("internal", case=False, na=False)
+    internal_rows = int(internal_mask.sum())
+    work = work.loc[~internal_mask].copy()
+
     # Normalize marketplace label from channel field.
     work["_marketplace"] = work["_channel_raw"].map(
         lambda value: normalize_marketplace(value, source)
@@ -397,6 +403,7 @@ def prepare_source(
     info = {
         "columns": cols,
         "excluded_rows": excluded_rows,
+        "internal_rows": internal_rows,
         "rows_after_brand": len(work),
         "unique_orders_before_mapping": work["_order"].nunique(),
     }
@@ -445,7 +452,8 @@ def build_mapping_table(work: pd.DataFrame, master: List[str]) -> pd.DataFrame:
             "Warehouse pada file": raw if raw else "(Kosong / tidak ada nama warehouse)",
             "Masuk ke kolom Daily Order": target or UNMAPPED_LABEL,
         })
-    return pd.DataFrame(rows)
+    # Selalu sertakan nama kolom agar tabel kosong tidak memicu KeyError.
+    return pd.DataFrame(rows, columns=["Warehouse pada file", "Masuk ke kolom Daily Order"])
 
 
 def apply_mapping(work: pd.DataFrame, mapping_df: pd.DataFrame) -> pd.DataFrame:
@@ -670,10 +678,17 @@ if source_data:
     all_raw = pd.concat(source_data, ignore_index=True)
     st.subheader("2. Pemeriksaan data yang terbaca")
     summary = pd.DataFrame(source_infos)
-    display_cols = ["source", "sheet", "rows_after_brand", "excluded_rows", "unique_orders_before_mapping"]
-    st.dataframe(summary[display_cols], use_container_width=True, hide_index=True)
+    display_cols = [
+        "source", "sheet", "rows_after_brand", "excluded_rows",
+        "internal_rows", "unique_orders_before_mapping",
+    ]
+    st.dataframe(
+        summary[display_cols].rename(columns={"internal_rows": "internal_channel_rows_removed"}),
+        use_container_width=True,
+        hide_index=True,
+    )
 
-    st.write("**Contoh data setelah filter brand dan status:**")
+    st.write("**Contoh data setelah filter brand, status, dan channel internal:**")
     show_cols = ["_date", "_order", "_brand_raw", "_marketplace", "_warehouse_raw", "_status_raw", "_source"]
     st.dataframe(
         all_raw[show_cols].rename(columns={
@@ -685,6 +700,14 @@ if source_data:
         use_container_width=True,
         hide_index=True,
     )
+
+    if all_raw.empty:
+        st.warning(
+            f"Tidak ada pesanan {selected_brand} yang tersisa setelah filter brand, status, "
+            "dan channel internal. Periksa apakah brand yang dipilih sesuai dengan file "
+            "yang diupload (kolom Nama Toko / Lokasi)."
+        )
+        st.stop()
 
     st.subheader("3. Pemetaan warehouse ke Daily Order")
     mapping_df = build_mapping_table(all_raw, brand_cfg["warehouses"])
@@ -856,6 +879,7 @@ with st.expander("ℹ️ Catatan aturan perhitungan"):
         - Status yang mengandung Cancel, Return/Retur, Unpaid, atau Belum Bayar dikeluarkan.
         - Status Paid, Completed, Processing, dan Shipped tetap dihitung.
         - Status Cancel, Return/Retur, Unpaid, dan Belum Bayar/Belum Dibayar dikeluarkan.
+        - Pesanan dengan channel yang mengandung kata "Internal" (mis. INTERNAL | Toko Default) dihapus dan tidak dihitung.
         - Tanggal mengikuti tanggal transaksi di file; aplikasi tidak membuat tanggal tambahan.
         - Warehouse yang tidak tersedia pada master Daily Sales All Client tidak dihitung dan dicatat di bagian/worksheet Tidak Terpetakan.
         - Tempat upload hanya menampilkan sumber yang ditetapkan untuk brand pada daftar Source DR.
