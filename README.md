@@ -29,6 +29,7 @@ Aturan perhitungan
 Satu nomor pesanan dihitung satu PO meskipun memiliki beberapa baris produk.
 Nomor pesanan yang sama di marketplace berbeda dihitung terpisah secara default; opsi deduplikasi lintas marketplace tersedia.
 Status yang mengandung Cancel, Return/Retur, Unpaid, atau Belum Bayar dikeluarkan.
+Pesanan dengan channel yang mengandung kata "Internal" (mis. INTERNAL | Toko Default) dihapus dan tidak dihitung sebagai PO. Jumlah baris yang dihapus ditampilkan di tabel pemeriksaan data.
 Tanggal mengikuti tanggal transaksi dari file sumber.
 Warehouse dipetakan ke master Daily Order brand. Nama warehouse tanpa kata "Oxar" tetap dapat dicocokkan berdasarkan nama wilayah jika hasilnya tunggal; jika ambigu, perlu pemetaan manual.
 BigSeller belum diproses pada versi ini.
