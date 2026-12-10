@@ -152,13 +152,16 @@ BRAND_CONFIG: Dict[str, dict] = {
     },
     "Attaqwa": {
         "aliases": ["attaqwa"],
-        "sources": ["Jubelio"],
+        # Belum aktif: sumber data belum dikonfirmasi, uploader tidak ditampilkan.
+        "sources": [],
         "warehouses": ["Attaqwa", "Gudang Medan", "Gudang Padang"],
         "oxar_columns": ["Gudang Medan", "Gudang Padang"],
     },
     "Aqshor": {
         "aliases": ["aqshor"],
-        "sources": ["Jubelio"],
+        # Belum aktif: sumber data belum dikonfirmasi, uploader tidak ditampilkan.
+        # Konfigurasi warehouse di bawah disimpan untuk saat brand ini diaktifkan.
+        "sources": [],
         # Master union is used for source-warehouse mapping and the combined view.
         "warehouses": [
             "Aqshor", "Gudang Bekasi", "Gudang Makassar",
@@ -885,7 +888,7 @@ with st.expander("ℹ️ Catatan aturan perhitungan"):
         - Tempat upload hanya menampilkan sumber yang ditetapkan untuk brand pada daftar Source DR.
         - CAVE, Yummys, NDR, Essens, BMYT, dan Aquila menggunakan Jubelio; Jamu Jago menggunakan Desty.
         - Bumi Tauhid dan Safwan menggunakan BigSeller, tetapi parser BigSeller belum diaktifkan.
-        - Attaqwa menunggu konfirmasi sumber data.
-        - Aqshor menggunakan Jubelio dan hasil marketplace dipisah menjadi sheet Shopee dan TikTok dengan susunan warehouse yang berbeda.
+        - Attaqwa menunggu konfirmasi sumber data (belum aktif).
+        - Aqshor menunggu konfirmasi sumber data (belum aktif). Saat diaktifkan, hasil marketplace dipisah menjadi sheet Shopee dan TikTok dengan susunan warehouse yang berbeda.
         """
     )
